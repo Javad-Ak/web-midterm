@@ -4,6 +4,7 @@ const CACHE_TTL_MS = 30 * 60 * 1000;
 const UNIT_STORAGE_KEY = "weather_temp_unit";
 const RECENT_CITIES_KEY = "weather_recent_cities";
 const MAX_RECENT_CITIES = 5;
+const sampleMode = new URLSearchParams(location.search).get("sample") === "1";
 
 const searchForm = document.getElementById("search-form");
 const cityInput = document.getElementById("city-input");
@@ -69,7 +70,7 @@ function getWeatherInfo(code) {
 // Storage can be unavailable in private or restricted browser sessions.
 function readStorage(key) {
   try {
-    return localStorage.getItem(key);
+    return localStorage.getItem(sampleMode ? `sample_${key}` : key);
   } catch {
     return null;
   }
@@ -78,7 +79,7 @@ function readStorage(key) {
 // A storage failure should not interrupt the current view.
 function writeStorage(key, value) {
   try {
-    localStorage.setItem(key, value);
+    localStorage.setItem(sampleMode ? `sample_${key}` : key, value);
   } catch {
     // The app still works for the current page.
   }
@@ -215,13 +216,24 @@ function isForecast(data) {
 
 // Fetch matching cities from the Open-Meteo geocoding API
 async function searchCities(query) {
+  if (sampleMode) {
+    if (!["tabriz", "تبریز"].includes(query.toLowerCase())) return [];
+    const data = await fetchJson("data/search.json");
+    // The sample forecast is for the first city in the sample response.
+    return data.results.slice(0, 1).filter(isCity);
+  }
   const url = `${GEOCODING_URL}?name=${encodeURIComponent(query)}&count=5&language=fa`;
+  const data = await fetchJson(url);
+  return Array.isArray(data.results) ? data.results.filter(isCity) : [];
+}
+
+// Handle HTTP errors and timeouts for live and sample requests.
+async function fetchJson(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!response.ok) {
-    throw new Error("Geocoding request failed");
+    throw new Error(`Request failed (${response.status})`);
   }
-  const data = await response.json();
-  return Array.isArray(data.results) ? data.results.filter(isCity) : [];
+  return response.json();
 }
 
 // Fetch current and 7-day forecast data for given coordinates
@@ -234,11 +246,7 @@ async function fetchForecast(lat, lon) {
     timezone: "auto",
     forecast_days: "7"
   });
-  const response = await fetch(`${FORECAST_URL}?${params}`, { signal: AbortSignal.timeout(10000) });
-  if (!response.ok) {
-    throw new Error("Forecast request failed");
-  }
-  const data = await response.json();
+  const data = await fetchJson(sampleMode ? "data/forecast.json" : `${FORECAST_URL}?${params}`);
   if (!isForecast(data)) throw new Error("Incomplete forecast");
   return data;
 }
@@ -265,7 +273,7 @@ function renderCityOptions(cities) {
 
 // Convert an ISO date string into a Persian weekday name
 function getPersianWeekday(dateStr, index) {
-  if (index === 0) {
+  if (index === 0 && !sampleMode) {
     return "امروز";
   }
   const date = new Date(`${dateStr}T00:00:00`);
@@ -430,6 +438,7 @@ function handleUnitToggle() {
 
 // Initialize UI controls and event listeners on page load
 function init() {
+  if (sampleMode) document.getElementById("sample-notice").classList.remove("hidden");
   updateUnitButton();
   renderRecentCities();
   searchForm.addEventListener("submit", handleSearchSubmit);
