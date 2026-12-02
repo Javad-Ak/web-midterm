@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>هوای شهر من</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container">
+    <header class="top-bar">
+      <div class="title-group">
+        <h1>هوای شهر من</h1>
+        <p class="subtitle">وضعیت فعلی و پیش‌بینی هفت روز آینده</p>
+      </div>
+      <button type="button" id="unit-toggle" class="unit-btn" aria-label="تغییر یکای دما">
+        °C / °F
+      </button>
+    </header>
+
+    <section class="search-section">
+      <form id="search-form" class="search-form" novalidate>
+        <input
+          type="text"
+          id="city-input"
+          class="city-input"
+          placeholder="نام شهر را وارد کنید (مثلاً تهران یا Tabriz)"
+          aria-label="نام شهر"
+          dir="auto"
+          autocomplete="off"
+        >
+        <button type="submit" id="search-btn" class="search-btn">جستجو</button>
+      </form>
+
+      <div id="recent-cities" class="recent-cities hidden" aria-label="شهرهای اخیر"></div>
+    </section>
+
+    <div id="message-box" class="message-box hidden" role="status" aria-live="polite"></div>
+
+    <section id="city-results" class="city-results hidden" aria-label="نتایج جستجوی شهر"></section>
+
+    <section id="weather-section" class="weather-section hidden">
+      <article id="current-card" class="current-card">
+        <div class="current-header">
+          <div>
+            <h2 id="city-name" class="city-name"></h2>
+            <p id="city-country" class="city-country"></p>
+          </div>
+          <span id="cache-badge" class="cache-badge hidden"></span>
+        </div>
+
+        <div class="current-main">
+          <div class="temp-block">
+            <span id="current-icon" class="current-icon" aria-hidden="true"></span>
+            <span id="current-temp" class="current-temp"></span>
+          </div>
+          <p id="current-desc" class="current-desc"></p>
+        </div>
+
+        <div class="current-details">
+          <div class="detail-item">
+            <span class="detail-label">دمای احساسی</span>
+            <span id="feels-like" class="detail-value"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">رطوبت</span>
+            <span id="humidity" class="detail-value"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">سرعت باد</span>
+            <span id="wind-speed" class="detail-value"></span>
+          </div>
+        </div>
+      </article>
+
+      <section class="forecast-section">
+        <h3 class="forecast-title">پیش‌بینی ۷ روز آینده</h3>
+        <div id="forecast-grid" class="forecast-grid"></div>
+      </section>
+    </section>
+    <footer class="source">داده‌های هواشناسی از <a href="https://open-meteo.com/">Open-Meteo</a></footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
