@@ -213,6 +213,13 @@ body {
   border-color: var(--primary);
 }
 
+.city-option-details {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
 /* Main current weather card base layout */
 .current-card {
   border-radius: var(--radius);

@@ -4,6 +4,13 @@ const CACHE_TTL_MS = 30 * 60 * 1000;
 const UNIT_STORAGE_KEY = "weather_temp_unit";
 const RECENT_CITIES_KEY = "weather_recent_cities";
 const MAX_RECENT_CITIES = 5;
+const PLACE_TYPES = {
+  PPLC: "پایتخت",
+  PPLA: "مرکز استان",
+  PPL: "آبادی",
+  PPLL: "آبادی کوچک",
+  PPLX: "بخشی از شهر یا آبادی"
+};
 const sampleMode = new URLSearchParams(location.search).get("sample") === "1";
 
 const searchForm = document.getElementById("search-form");
@@ -224,7 +231,16 @@ async function searchCities(query) {
   }
   const url = `${GEOCODING_URL}?name=${encodeURIComponent(query)}&count=5&language=fa`;
   const data = await fetchJson(url);
-  return Array.isArray(data.results) ? data.results.filter(isCity) : [];
+  if (!Array.isArray(data.results)) return [];
+
+  const seenIds = new Set();
+  return data.results.filter((city) => {
+    if (!isCity(city)) return false;
+    if (city.id == null) return true;
+    if (seenIds.has(city.id)) return false;
+    seenIds.add(city.id);
+    return true;
+  });
 }
 
 // Handle HTTP errors and timeouts for live and sample requests.
@@ -255,12 +271,35 @@ async function fetchForecast(lat, lon) {
 function renderCityOptions(cities) {
   cityResultsEl.innerHTML = "";
 
-  cities.forEach((city) => {
+  const labels = cities.map((city) =>
+    [...new Set([city.name, city.admin4, city.admin3, city.admin2, city.admin1, city.country].filter(Boolean))].join("، ")
+  );
+
+  cities.forEach((city, index) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "city-option";
-    const parts = [city.name, city.admin1, city.country].filter(Boolean);
-    btn.textContent = parts.join("، ");
+    btn.textContent = labels[index];
+
+    const code = city.feature_code;
+    const details = document.createElement("span");
+    details.className = "city-option-details";
+    if (code) {
+      if (Object.hasOwn(PLACE_TYPES, code)) details.append(`${PLACE_TYPES[code]} · `);
+      const codeLabel = document.createElement("bdi");
+      codeLabel.textContent = code;
+      details.append(codeLabel);
+    }
+
+    if (cities.some((other, i) => i !== index && labels[i] === labels[index] && other.feature_code === code)) {
+      if (code) details.append(" · ");
+      const coordinates = document.createElement("bdi");
+      coordinates.dir = "ltr";
+      coordinates.textContent = `${city.latitude}, ${city.longitude}`;
+      details.append(coordinates);
+    }
+    if (details.hasChildNodes()) btn.appendChild(details);
+
     btn.addEventListener("click", () => {
       cityResultsEl.classList.add("hidden");
       loadWeatherForCity(city);
